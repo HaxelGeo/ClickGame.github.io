@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Game Klik Biru - Achievement Update</title>
+    <style>
+        body { text-align: center; font-family: 'Segoe UI', sans-serif; background: #000814; color: #90e0ef; padding: 20px; margin: 0; }
+        
+        /* NOTIFIKASI PRESTASI */
+        #notif {
+            position: fixed; top: -100px; left: 50%; transform: translateX(-50%);
+            background: #ffc300; color: #000; padding: 15px 30px; border-radius: 10px;
+            font-weight: bold; transition: 0.5s; z-index: 1000; box-shadow: 0 0 20px #ffc300;
+        }
+
+        #skor { font-size: 80px; color: #00b7ff; text-shadow: 0 0 25px #00b7ff; margin: 10px 0; }
+        .stats { font-size: 16px; margin-bottom: 20px; color: #4cc9f0; }
+
+        .btn-tap { 
+            font-size: 30px; padding: 40px 80px; border-radius: 100px; 
+            background: #0077b6; color: white; border: none; cursor: pointer; 
+            font-weight: bold; box-shadow: 0 10px 20px rgba(0,183,255,0.4);
+        }
+        .btn-tap:active { transform: scale(0.95); }
+
+        /* LIST PRESTASI */
+        .achievements { 
+            margin: 40px auto; max-width: 500px; background: #001d3d; 
+            padding: 20px; border-radius: 15px; border: 1px solid #00b7ff;
+            text-align: left;
+        }
+        .ach-item { 
+            padding: 10px; border-bottom: 1px solid #003566; 
+            display: flex; justify-content: space-between; align-items: center;
+            opacity: 0.4; filter: grayscale(1);
+        }
+        .ach-item.unlocked { opacity: 1; filter: grayscale(0); color: #ffc300; }
+
+        .shop { display: flex; justify-content: center; gap: 15px; margin-top: 30px; }
+        .item { background: #001d3d; padding: 15px; border-radius: 10px; border: 1px solid #00b7ff; width: 150px; }
+        button.buy { background: #4cc9f0; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-weight: bold; width: 100%; }
+        button.buy:disabled { background: #333; cursor: not-allowed; }
+
+        /* TOMBOL RESET MERAH (UPDATE TERBARU) */
+        .btn-reset {
+            margin-top: 50px;
+            background: #e63946; /* Warna Merah */
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 10px rgba(230, 57, 70, 0.3);
+            transition: 0.2s;
+        }
+        .btn-reset:hover {
+            background: #b52b36; /* Merah lebih gelap saat kursor di atasnya */
+        }
+        .btn-reset:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body onload="muatData()">
+
+    <div id="notif">🏆 PRESTASI TERBUKA!</div>
+
+    <h1>BATTLE KLIK: ACHIEVEMENTS</h1>
+    <div id="skor">0</div>
+    <div class="stats">Power: <span id="val-p">1</span> | Auto: <span id="val-a">0</span></div>
+
+    <button class="btn-tap" onclick="klik()">Click!</button>
+
+    <div class="shop">
+        <div class="item">
+            <p>Upgrade Click<br>Cost: <b id="c-p">50</b></p>
+            <button class="buy" id="b-p" onclick="beliPower()">BUY</button>
+        </div>
+        <div class="item">
+            <p>Auto Clicker<br>Cost: <b id="c-a">200</b></p>
+            <button class="buy" id="b-a" onclick="beliAuto()">BUY</button>
+        </div>
+    </div>
+
+    <div class="achievements">
+        <h3>🏆 Daftar Prestasi</h3>
+        <div id="ach-list">
+            </div>
+    </div>
+
+    <button class="btn-reset" onclick="reset()">Reset Seluruh Usaha?</button>
+
+    <script>
+        let skor = 0;
+        let power = 1;
+        let auto = 0;
+        
+        // Data Prestasi
+        const daftarPrestasi = [
+            { id: 1, nama: "Pemula Klik", target: 100, bonus: 50, unlocked: false },
+            { id: 2, nama: "Jari Cepat", target: 1000, bonus: 500, unlocked: false },
+            { id: 3, nama: "Master Biru", target: 10000, bonus: 5000, unlocked: false },
+            { id: 4, nama: "Dewa Tap", target: 100000, bonus: 50000, unlocked: false },
+            { id: 4, nama: "Dewa Dari Semua Dewa Tap", target: 1000000, bonus: 500000, unlocked: false }
+        ];
+
+        function muatData() {
+            skor = parseInt(localStorage.getItem("s_skor")) || 0;
+            power = parseInt(localStorage.getItem("s_pow")) || 1;
+            auto = parseInt(localStorage.getItem("s_auto")) || 0;
+            
+            // Muat status prestasi yang sudah terbuka
+            const savedAch = JSON.parse(localStorage.getItem("s_ach")) || [];
+            daftarPrestasi.forEach(ach => {
+                if(savedAch.includes(ach.id)) ach.unlocked = true;
+            });
+
+            updateUI();
+            setInterval(() => { if(auto > 0) { skor += auto; cekPrestasi(); updateUI(); simpan(); } }, 1000);
+        }
+
+        function klik() {
+            skor += power;
+            cekPrestasi();
+            updateUI();
+            simpan();
+        }
+
+        function cekPrestasi() {
+            daftarPrestasi.forEach(ach => {
+                if(!ach.unlocked && skor >= ach.target) {
+                    ach.unlocked = true;
+                    skor += ach.bonus; // Kasih bonus poin
+                    tampilNotif(ach.nama);
+                }
+            });
+        }
+
+        function tampilNotif(nama) {
+            const n = document.getElementById('notif');
+            n.innerText = "🏆 UNLOCKED: " + nama;
+            n.style.top = "20px";
+            setTimeout(() => { n.style.top = "-100px"; }, 3000);
+        }
+
+        function updateUI() {
+            document.getElementById('skor').innerText = skor.toLocaleString();
+            document.getElementById('val-p').innerText = power;
+            document.getElementById('val-a').innerText = auto;
+            
+            let cp = 50 * power;
+            let ca = 200 + (auto * 150);
+            document.getElementById('c-p').innerText = cp;
+            document.getElementById('c-a').innerText = ca;
+            document.getElementById('b-p').disabled = skor < cp;
+            document.getElementById('b-a').disabled = skor < ca;
+
+            // Update List Prestasi di Layar
+            let html = "";
+            daftarPrestasi.forEach(ach => {
+                html += `
+                    <div class="ach-item ${ach.unlocked ? 'unlocked' : ''}">
+                        <span>${ach.unlocked ? '"Terbuka"' : '"Terkunci"'} ${ach.nama}</span>
+                        <span>${ach.target.toLocaleString()} Klik</span>
+                    </div>`;
+            });
+            document.getElementById('ach-list').innerHTML = html;
+        }
+
+        function beliPower() {
+            let h = 50 * power;
+            if(skor >= h) { skor -= h; power++; updateUI(); simpan(); }
+        }
+
+        function beliAuto() {
+            let h = 200 + (auto * 150);
+            if(skor >= h) { skor -= h; auto++; updateUI(); simpan(); }
+        }
+
+        function simpan() {
+            localStorage.setItem("s_skor", skor);
+            localStorage.setItem("s_pow", power);
+            localStorage.setItem("s_auto", auto);
+            const unlockedIds = daftarPrestasi.filter(a => a.unlocked).map(a => a.id);
+            localStorage.setItem("s_ach", JSON.stringify(unlockedIds));
+        }
+
+        function reset() {
+            if(confirm("Hapus semua Usaha dan prestasi? Tindakan ini tidak bisa dibatalkan!")) { 
+                localStorage.clear(); 
+                location.reload(); 
+            }
+        }
+    </script>
+</body>
+</html>
